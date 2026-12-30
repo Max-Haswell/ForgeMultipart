@@ -13,6 +13,14 @@ on:
 
 jobs:
   build-and-test:
+    # The called workflow escalates for its linkage check (it comments on the pull request and posts a commit
+    # status). A repository running the restricted default token rejects the whole call at startup with
+    # "The nested job 'linkage-check' is requesting ..., but is only allowed 'none'", so grant the scopes here.
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+      statuses: write
     uses: GTNewHorizons/GTNH-Actions-Workflows/.github/workflows/build-and-test.yml@e6c8aba835c506d70947c5f5c6919b1d719db8c6 # master
     secrets: inherit
 
