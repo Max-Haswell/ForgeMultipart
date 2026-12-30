@@ -14,3 +14,33 @@ jobs:
   release-tags:
     uses: GTNewHorizons/GTNH-Actions-Workflows/.github/workflows/release-tags.yml@e6c8aba835c506d70947c5f5c6919b1d719db8c6 # master
     secrets: inherit
+
+  # The reusable workflow above creates the release with GitHub's auto-generated changelog. This job replaces the title
+  # and the body with the release page format the project uses: a table of changes and an install section, composed by
+  # tools/release_notes.py (hand-written tables live in release-notes/<tag>.md).
+  format-release:
+    needs: release-tags
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout mod repo
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          # The page links to the previous tag, and the generator only sees tags that are in the clone.
+          fetch-depth: 0
+
+      - name: Compose release notes
+        run: python3 tools/release_notes.py "${GITHUB_REF_NAME}" > "$RUNNER_TEMP/notes.md"
+
+      - name: Apply the title and the notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            echo "::error title=release::The release for ${GITHUB_REF_NAME} was not created"
+            exit 1
+          fi
+          gh release edit "${GITHUB_REF_NAME}" \
+            --title "Forge Multipart - ${GITHUB_REF_NAME}" \
+            --notes-file "$RUNNER_TEMP/notes.md"
