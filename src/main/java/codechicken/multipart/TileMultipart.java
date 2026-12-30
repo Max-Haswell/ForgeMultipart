@@ -404,9 +404,18 @@ public class TileMultipart extends TileEntity implements IChunkLoadTile {
         return true;
     }
 
-    /** Get the write stream for updates to part. */
+    /**
+     * Get the write stream for updates to part.
+     *
+     * @throws IllegalArgumentException if the part is not currently stored in this tile, because the stream is
+     *                                  addressed by part index and an absent part would be written as {@code 255}
+     */
     public MCDataOutput getWriteStream(TMultiPart part) {
-        return writeStream().writeByte(partList.indexOf(part));
+        int index = partList == null ? -1 : partList.indexOf(part);
+        if (index < 0) {
+            throw new IllegalArgumentException("Part is not stored in this tile: " + part);
+        }
+        return writeStream().writeByte(index);
     }
 
     private MCDataOutput writeStream() {
@@ -822,20 +831,38 @@ public class TileMultipart extends TileEntity implements IChunkLoadTile {
         tilemp.markRender();
     }
 
-    /** Handles an update packet, addition, removal and otherwise. */
+    /**
+     * Handles an update packet, addition, removal and otherwise.
+     *
+     * @throws MultipartDisconnectException if the client tile has no part at the index the server addressed; the client
+     *                                      packet handler turns the desync into a disconnect with a readable reason
+     *                                      instead of an out-of-bounds crash
+     */
     public static void handlePacket(BlockCoord pos, World world, int i, PacketCustom packet) {
         if (i == 253) {
             TMultiPart part = MultiPartRegistry.readPart(packet);
             part.readDesc(packet);
             MultipartGenerator.addPart(world, pos, part);
         } else if (i == 254) {
-            // The reference resolves the tile separately for the receiver and the argument.
             TileMultipart receiver = TileCache.findTile(world, pos);
-            TMultiPart removed = TileCache.findTile(world, pos).partList.get(packet.readUByte());
-            receiver.remPart_impl(removed);
+            int index = packet.readUByte();
+            if (index >= receiver.partCount()) {
+                throw new MultipartDisconnectException(
+                        "Client multipart @" + pos + " has no part " + index + " to remove");
+            }
+            receiver.remPart_impl(receiver.partList.get(index));
         } else {
-            TileCache.findTile(world, pos).partList.get(i).read(packet);
+            TileMultipart receiver = TileCache.findTile(world, pos);
+            if (i < 0 || i >= receiver.partCount()) {
+                throw new MultipartDisconnectException("Client multipart @" + pos + " has no part " + i);
+            }
+            receiver.partList.get(i).read(packet);
         }
+    }
+
+    /** Number of stored parts; a tile without a list, which only {@link #setPartList(List)} can produce, has none. */
+    private int partCount() {
+        return partList == null ? 0 : partList.size();
     }
 
     /** Creates this tile from an NBT tag. */

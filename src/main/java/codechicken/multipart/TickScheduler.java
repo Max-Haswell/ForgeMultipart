@@ -3,6 +3,7 @@ package codechicken.multipart;
 import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -19,6 +20,8 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.storage.SaveHandler;
 import net.minecraftforge.common.DimensionManager;
+
+import org.apache.logging.log4j.Logger;
 
 import codechicken.lib.vec.BlockCoord;
 import codechicken.lib.world.ChunkExtension;
@@ -192,10 +195,16 @@ public final class TickScheduler {
 
         @Override
         public void load() {
-            try (FileInputStream in = new FileInputStream(saveFile())) {
+            File file = saveFile();
+            try (FileInputStream in = new FileInputStream(file)) {
                 loadTag(CompressedStreamTools.readCompressed(in));
+            } catch (FileNotFoundException e) {
+                // A world that has never saved schedules is ordinary; keep the world-time fallback without a warning.
+                loadTag(new NBTTagCompound());
             } catch (Exception e) {
-                // Keep the world-time fallback for missing or unreadable saved schedules.
+                // Keep the world-time fallback for unreadable saved schedules, but leave a trace: the clock moves, so
+                // every saved deadline is reinterpreted against a different origin.
+                warnCouldNotRead(file, e);
                 loadTag(new NBTTagCompound());
             }
         }
@@ -218,16 +227,17 @@ public final class TickScheduler {
         public void save() {
             try {
                 File file = saveFile();
-                if (!file.getParentFile().exists()) {
-                    file.getParentFile().mkdirs();
+                File parent = file.getParentFile();
+                if (parent != null && !parent.exists()) {
+                    parent.mkdirs();
                 }
                 if (!file.exists()) {
                     file.createNewFile();
                 }
 
-                DataOutputStream dout = new DataOutputStream(new FileOutputStream(file));
-                CompressedStreamTools.writeCompressed(saveTag(), dout);
-                dout.close();
+                try (DataOutputStream dout = new DataOutputStream(new FileOutputStream(file))) {
+                    CompressedStreamTools.writeCompressed(saveTag(), dout);
+                }
             } catch (java.io.IOException e) {
                 throw TickScheduler.<RuntimeException>rethrow(e);
             }
@@ -271,7 +281,11 @@ public final class TickScheduler {
             }
         }
 
-        /** A moved part keeps its random deadline over the random tick it queued on joining the world. */
+        /**
+         * A moved part keeps its random deadline over the random tick it queued on joining the world. The lookup uses
+         * identity on purpose: the entry being handed over belongs to that part object, while {@link #scheduleTick}
+         * matches existing entries by {@code equals} for mods that share one tick between equal parts.
+         */
         void receiveMoved(PartTickEntry moved) {
             for (PartTickEntry e : tickList) {
                 if (e.part() == moved.part() && e.random() && moved.random()) {
@@ -393,6 +407,16 @@ public final class TickScheduler {
         throw (T) throwable;
     }
 
+    /** The mod log when the mod is initialized; headless tests and early calls have none, and are silent. */
+    private static void warnCouldNotRead(File file, Exception error) {
+        Logger logger = MultipartProxy.logger();
+        if (logger != null) {
+            logger.warn(
+                    "Could not read scheduled multipart ticks from " + file + ", falling back to world time",
+                    error);
+        }
+    }
+
     public static ChunkExtension createChunkExtension(Chunk chunk, WorldExtension world) {
         return new ChunkTickScheduler(chunk, (WorldTickScheduler) world);
     }
@@ -419,10 +443,14 @@ public final class TickScheduler {
         return INSTANTIATOR.getExtension(world);
     }
 
-    /** Start random ticking for a part. Should be called from TMultiPart.onWorldJoin. */
+    /**
+     * Start random ticking for a part. Should be called from {@code TMultiPart.onWorldJoin}.
+     *
+     * @throws IllegalStateException if the part is not bound to a tile in a world, which is the only state in which it
+     *                               can own a deadline
+     */
     public static void loadRandomTick(TRandomUpdateTick part) {
-        TMultiPart multiPart = (TMultiPart) part;
-        ((WorldTickScheduler) getExtension(multiPart.tile().getWorldObj())).loadRandom(part);
+        worldScheduler((TMultiPart) part, "start random ticking").loadRandom(part);
     }
 
     /**
@@ -441,9 +469,34 @@ public final class TickScheduler {
         }
     }
 
-    /** Schedule a tick for part relative to the current time. */
+    /**
+     * Schedule a tick for part relative to the current time.
+     *
+     * @throws IllegalStateException if the part is not bound to a tile in a world, which is the only state in which it
+     *                               can own a deadline
+     */
     public static void scheduleTick(TMultiPart part, int ticks) {
-        ((WorldTickScheduler) getExtension(part.tile().getWorldObj())).scheduleTick(part, ticks, false);
+        worldScheduler(part, "schedule a tick").scheduleTick(part, ticks, false);
+    }
+
+    /**
+     * The scheduler of the part's world, with the binding and extension states reported by name. A part that is not
+     * bound to a tile in a world cannot own a deadline, and the previous unconditional dereference only said
+     * {@code NullPointerException} without naming the part or the call.
+     */
+    private static WorldTickScheduler worldScheduler(TMultiPart part, String action) {
+        TileMultipart tile = part == null ? null : part.tile();
+        World world = tile == null ? null : tile.getWorldObj();
+        if (world == null) {
+            throw new IllegalStateException(
+                    "Cannot " + action + " for " + part + ": it is not bound to a tile in a world");
+        }
+
+        WorldExtension extension = getExtension(world);
+        if (!(extension instanceof WorldTickScheduler)) {
+            throw new IllegalStateException("No multipart tick scheduler for " + world + ", cannot " + action);
+        }
+        return (WorldTickScheduler) extension;
     }
 
     /**

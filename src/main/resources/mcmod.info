@@ -3,7 +3,7 @@
         "modid": "${modId}",
         "name": "${modName}",
         "description": "Open source library for facilitation of multiple functional parts in the one block space.",
-        "version": "${modVersion}",
+        "version": "2.0.0",
         "mcversion": "${minecraftVersion}",
         "url": "https://github.com/Chicken-Bones/ForgeMultipart",
         "authors": [ "ChickenBones" ]
@@ -12,7 +12,7 @@
         "modid": "McMultipart",
         "name": "Minecraft Multipart Plugin",
         "description": "Provides multipart versions of some vanilla blocks like torches and buttons.",
-        "version": "${modVersion}",
+        "version": "2.0.0",
         "mcversion": "${minecraftVersion}",
         "url": "https://github.com/Chicken-Bones/ForgeMultipart",
         "authors": [ "ChickenBones" ]
@@ -21,7 +21,7 @@
         "modid": "ForgeMicroblock",
         "name": "Forge Microblocks",
         "description": "Microblocks for Forge Multipart.",
-        "version": "${modVersion}",
+        "version": "2.0.0",
         "mcversion": "${minecraftVersion}",
         "url": "https://github.com/Chicken-Bones/ForgeMultipart",
         "authors": [ "ChickenBones" ]

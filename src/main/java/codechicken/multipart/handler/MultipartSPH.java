@@ -36,7 +36,7 @@ public final class MultipartSPH implements IServerPacketHandler, IHandshakeHandl
     public static final MultipartSPH INSTANCE = new MultipartSPH();
 
     private static final Map<World, Map<BlockCoord, MCByteStream>> updateMap = new HashMap<>();
-    /** Chunks each player (by entity ID) is watching and has been sent descriptions for. */
+    /** Chunks each player (by entity ID) is watching and has been sent descriptions for, dropped by forgetPlayer. */
     private static final Map<Integer, Set<ChunkCoordIntPair>> chunkWatchers = new HashMap<>();
     /** Chunks each player started watching since the last tick end. */
     private static final Map<Integer, List<ChunkCoordIntPair>> newWatchers = new HashMap<>();
@@ -77,6 +77,36 @@ public final class MultipartSPH implements IServerPacketHandler, IHandshakeHandl
         if (!world.isRemote) {
             updateMap.remove(world);
         }
+    }
+
+    /**
+     * Drops the transient watch state of a player that left the server. Entries are created by watch events and removed
+     * by unwatch events, and Forge does not fire an unwatch event for every chunk of a disconnecting player, so without
+     * this call the maps would keep one entry per player session for the lifetime of the server. Entity IDs are not
+     * reused within a session, so a forgotten entry is never read again.
+     *
+     * @param player player that is no longer connected; null is ignored
+     */
+    public static void forgetPlayer(EntityPlayer player) {
+        if (player != null) {
+            forgetPlayer(player.getEntityId());
+        }
+    }
+
+    static void forgetPlayer(int playerId) {
+        chunkWatchers.remove(playerId);
+        newWatchers.remove(playerId);
+    }
+
+    /**
+     * Internal: drops all transient network state. Called from {@link MultipartMod#serverStopped}. The next world
+     * starts its entity IDs from the beginning of the range, so leftover watch entries would otherwise be matched
+     * against a different player.
+     */
+    public static void onServerStopped() {
+        updateMap.clear();
+        chunkWatchers.clear();
+        newWatchers.clear();
     }
 
     public static MCByteStream getTileStream(World world, BlockCoord position) {

@@ -1,17 +1,20 @@
 # ForgeMultipart maintainer constraints
 
 These constraints explain the build and runtime machinery. The supported API is in the [Java API index](../API.md),
-differences from the Scala version are in [DIVERGENCES.md](DIVERGENCES.md), and release checks are in
-[MANUAL_CHECKS.md](MANUAL_CHECKS.md). Keep this guide about current mechanisms, not port history.
+the wire format is in [PROTOCOL.md](../PROTOCOL.md), differences from the Scala version are in
+[DIVERGENCES.md](DIVERGENCES.md), and release checks are in [MANUAL_CHECKS.md](MANUAL_CHECKS.md). Keep this guide about
+current mechanisms, not port history.
 
 ## Remaining work
 
 1. **Validate 2.1.0 in game.** The automated suites run headless. Rendering, client startup, old worlds and multiplayer
    need the [manual checks](MANUAL_CHECKS.md) on a client and a dedicated server.
-2. **Remove the Extra Utilities bridges** once Extra Utilities 1.2.12 leaves the pack: delete
-   `TileMultipart.partList()` and `MicroMaterialRegistry.getIdMap()`, empty the expected set in `ScalaReferenceTest`, and
-   list their rows in the `REMOVED` allowlist of `AbiResolutionTest`. `MaterialRenderHelper$` can be folded into
-   `MaterialRenderHelper`, and the deprecated `registerParts(IPartFactory, ...)` removed, at the same time.
+2. **Remove the Extra Utilities bridges** once Extra Utilities 1.2.12 leaves the pack. The trigger is a pack build
+   whose scan (`tools/AbiScan.java`) no longer lists `extrautilities-1.2.12.jar`; record that scan with the release notes.
+   Then delete `TileMultipart.partList()`, `MicroMaterialRegistry.getIdMap()`, `MaterialRenderHelper$` (fold it into
+   `MaterialRenderHelper`) and the deprecated `registerParts(IPartFactory, ...)`, empty the expected set in
+   `ScalaReferenceTest`, and list their rows in the `REMOVED` allowlist of `AbiResolutionTest`. Do it in one change: the
+   Scala check, the ABI check and the dev-jar example compilation all move together.
 3. **Measure performance** with the [protocol below](#performance-validation).
 
 ## Build and runtime boundaries
@@ -64,6 +67,13 @@ Other mods link, reflect on or store all of the following. Changing one is a bre
   `onMoved` and `onWorldJoin`, without a new tile object.
 - **Placement checks.** `canAddPart` and `canReplacePart` call `occlusionTest(List, TMultiPart)`, which generated tiles
   override. Lifecycle callbacks go through `forEachPart`.
+- **Disconnect reasons.** `MultipartDisconnectException` keeps the historical `DC: ` message prefix, and the client
+  packet handler still accepts a plain `RuntimeException` carrying it, so jars built against earlier releases disconnect
+  with readable text instead of crashing.
+- **Tick scheduling equality.** `ChunkTickScheduler` stores ticks in a list and matches entries with `equals`, so two
+  equal parts share one entry owned by the first object, and a part may implement `equals` without a usable `hashCode`.
+  `TickSchedulerEqualityRegressionTest` pins this and `SavedTickLoadingFunctionalTest` reflects on the `tickList` field
+  name and type: do not turn it into a hash map, and keep the hand-over lookup in `receiveMoved` identity-based.
 
 ## Trait and dispatch rules
 
@@ -91,6 +101,32 @@ Other mods link, reflect on or store all of the following. Changing one is a bre
 - Java API examples must compile against the packaged dev jar with Scala excluded. Do not overload a method whose
   other variant has a Scala type: javac needs the type on the classpath to resolve the call.
 
+## Release versioning
+
+The project carries two version numbers on purpose:
+
+| Where | Value | Source |
+| --- | --- | --- |
+| Git tag, GitHub release, jar file names | `v2`, `v3`, ... | the tag: `com.palantir.git-version` feeds it into the Gradle version, so a build on tag `v2` produces `ForgeMultipart-v2.jar` |
+| Version FML sees (`@Mod(version = ...)` and `mcmod.info`) | `2.0.0` | hand-maintained in `src/main/java/codechicken/multipart/Tags.java` and `src/main/resources/mcmod.info` |
+
+Dependent mods and [the API docs](../API.md) declare `ForgeMultipart@[2.0.0,)`. A tag in that place would make the mod
+version `v2`, which FML compares as lower than `2.0.0`, and every such dependent would refuse to load. That is why
+`generateGradleTokenClass` is empty in `gradle.properties`: the generated token class exists only to stamp the Gradle
+version into the mod metadata.
+
+Bump both literals together, and the documented range when the major version changes:
+
+```powershell
+.\gradlew.bat clean spotlessApply checkstyleTest build
+# Expected in the jar: unzip -p build/libs/ForgeMultipart-<tag>.jar mcmod.info  ->  "version": "<mod version>"
+git tag v3
+git push origin v3
+```
+
+Pushing the tag runs `.github/workflows/release-tags.yml`, which assembles the jar and creates the GitHub release named
+after the tag. A pack that needs the new release but not the new code can keep its `[2.0.0,)` declaration.
+
 ## Verification
 
 `AbiResolutionTest` resolves every reference that a pack scan recorded against the compiled classes. A failure means a
@@ -107,7 +143,8 @@ pins the known ones.
 ```
 
 Use the clean run before a release or after removing classes. Stop the daemon if Windows holds build outputs open.
-Verify packaged class version 52 and mod-version freshness, including after the release commit.
+Verify packaged class version 52, and that the two mod-version literals (`Tags.VERSION`, `mcmod.info`) agree
+with each other and stay inside the range the docs declare; the tag itself only names the artifact.
 
 JUnit reports are under `build/test-results/test/` and `run/server/junit-out/`; inspect counts, failures, errors and
 skips. The Forge task rejects missing/failed reports. Keep that CI gate required. Generated dumps are under
