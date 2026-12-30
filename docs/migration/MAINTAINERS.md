@@ -117,6 +117,22 @@ version into the mod metadata.
 
 Bump both literals together, and the documented range when the major version changes:
 
+### Release page
+
+Every release page has the same shape: `## Внесённые изменения` with a table of rows `# | описание | коммит`, then
+`## Установка`, then a compare link to the previous release when one exists. `tools/release_notes.py <tag>` composes
+that page, and the `format-release` job of `.github/workflows/release-tags.yml` applies it to the release the reusable
+workflow has just created. The job checks out with `fetch-depth: 0`, because the compare link and the generated table
+both need the tags to be in the clone.
+
+A hand-written table in `release-notes/<tag>.md` wins over the generated one. Use it when the commits need grouping, or
+when the history reaches further back than the previous release — that is what `release-notes/v2.md` does, since `v2` is
+the first tag of the fork and the range would otherwise start inside upstream.
+
+```powershell
+python tools\release_notes.py v3   # preview the page before tagging
+```
+
 ```powershell
 .\gradlew.bat clean spotlessApply checkstyleTest build
 # Expected in the jar: unzip -p build/libs/ForgeMultipart-<tag>.jar mcmod.info  ->  "version": "<mod version>"
