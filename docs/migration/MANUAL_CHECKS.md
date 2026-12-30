@@ -121,3 +121,17 @@ committed callback order and example state round trips. Still to check in game:
 - [ ] OpenComputers `PrintPart.toggleState` in inactive/active and button modes on client/server. Old slots clear, new
   slots occupy, rejected changes leave caches intact, and sound, part notification, description update and scheduled
   reset each occur once. Concrete setup: a **3D Print** with different compact off/on shapes beside a Stone Cover.
+
+## Player and world lifecycle
+
+Automated coverage: `MultipartSPHStateTest` drives the watch maps directly, `MultipartEventHandlerFunctionalTest`
+covers the per-tick delivery and world unload, and `TileCacheFunctionalTest` pins the disconnect text. What needs a real
+connection is how Forge's own events line up with these hooks.
+
+| Done | Check | Concrete example / setup | Expected | Code |
+| --- | --- | --- | --- | --- |
+| [ ] | Disconnect while a multipart tile in view is changing, then reconnect and change it again | Two clients on a disposable server; one places and breaks covers while the other disconnects and rejoins | No ghost parts after rejoining, and updates resume on the first change, with one watch entry per connected player in `chunkWatchers` | `MultipartSPH.forgetPlayer`, `MultipartEventHandler.playerLoggedOut` |
+| [ ] | Change dimension and come back, then update parts in both dimensions | Nether portal beside a **Stone Cover**; place, update and break parts before and after travelling | Updates arrive in the destination dimension without a reconnect, and no entry for the abandoned entity ID stays in `chunkWatchers` | `MultipartSPH.onChunkWatch`, `onChunkUnWatch`, `onServerStopped` |
+| [ ] | Stop and restart the server, or leave a singleplayer world and load another | Same save, several multipart tiles; after the restart, update parts immediately | Updates are delivered from the first tick of the new world and the log has no watch-map warnings | `MultipartSPH.onServerStopped`, `MultipartMod.serverStopped` |
+| [ ] | Corrupt `multipart.dat` in a disposable instance, then load the world | Replace the file in the world's save directory with random bytes; keep a scheduled multipart tick pending (a ProjectRed or FMP part that uses `TickScheduler`) | The world loads, the log names the unreadable file with its exception, and scheduled ticks fall back to world time instead of vanishing | `TickScheduler.WorldTickScheduler.load` |
+| [ ] | Force a client/server part desync | On a disposable server, remove a part through a command or a test addon while the affected client is paused, then resume | The client disconnects with `Client multipart @<x,y,z> ...` chat text instead of crashing | `TileMultipart.handlePacket`, `MultipartCPH.handlePacket` |

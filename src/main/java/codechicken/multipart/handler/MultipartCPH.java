@@ -14,6 +14,7 @@ import codechicken.lib.packet.PacketCustom;
 import codechicken.lib.packet.PacketCustom.IClientPacketHandler;
 import codechicken.lib.vec.BlockCoord;
 import codechicken.multipart.MultiPartRegistry;
+import codechicken.multipart.MultipartDisconnectException;
 import codechicken.multipart.TileMultipart;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -42,14 +43,37 @@ public final class MultipartCPH implements IClientPacketHandler {
                 default:
                     throw new IllegalArgumentException("Unknown packet type: " + type);
             }
+        } catch (MultipartDisconnectException e) {
+            disconnect(netHandler, e.reason());
+            return;
         } catch (RuntimeException e) {
-            if (e.getMessage() != null && e.getMessage().startsWith("DC: ")) {
-                netHandler
-                        .handleDisconnect(new S40PacketDisconnect(new ChatComponentText(e.getMessage().substring(4))));
+            String legacyReason = legacyDisconnectReason(e);
+            if (legacyReason != null) {
+                disconnect(netHandler, legacyReason);
                 return;
             }
             throw e;
         }
+    }
+
+    /**
+     * The chat text of a legacy desync error: jars built against earlier releases, and mods that throw the historical
+     * message themselves, carry the {@value MultipartDisconnectException#PREFIX} prefix on a plain
+     * {@link RuntimeException}. The prefix is still understood, the type is simply not required.
+     *
+     * @param error exception thrown while handling a packet
+     * @return the text without the prefix, or null when the exception does not ask for a disconnect
+     */
+    static String legacyDisconnectReason(RuntimeException error) {
+        String message = error.getMessage();
+        if (message == null || !message.startsWith(MultipartDisconnectException.PREFIX)) {
+            return null;
+        }
+        return message.substring(MultipartDisconnectException.PREFIX.length());
+    }
+
+    private static void disconnect(INetHandlerPlayClient netHandler, String reason) {
+        netHandler.handleDisconnect(new S40PacketDisconnect(new ChatComponentText(reason)));
     }
 
     public static void handlePartRegistration(PacketCustom packet, INetHandlerPlayClient netHandler) {

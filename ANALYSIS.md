@@ -4,6 +4,7 @@
 **Дата анализа:** 2026-12-30.
 **Метод:** статический аудит кода, документации, сборочной обвязки и CI; сопоставление заявленных в документации контрактов с фактическим кодом; метрики по исходникам.
 **Ограничение:** в этой среде нет JDK (`java: command not found`) и нет доступа к `nexus.gtnewhorizons.com` / `services.gradle.org` (SSL-обрыв), поэтому сборка, юнит-тесты и `runFunctionalTestServer` **не запускались**. Всё, что требует исполнения, помечено как «требует проверки».
+**Статус:** замечания из §6 разобраны в §11 — часть исправлена в коде, часть принята с обоснованием; проверить изменения сборкой нужно на машине с JDK и доступом к GTNH Nexus.
 
 ---
 
@@ -154,7 +155,7 @@ if (e.getMessage() != null && e.getMessage().startsWith("DC: ")) { ... }
 
 - `setPartList(null)` **разрешён** и оставляет `partList == null` (`TileMultipart.java:80–82`), после чего `jPartList()` вернёт `null`, а `forEachPart`, `getLightValue`, `writeToNBT` бросят `NPE` (`TileMultipart.java:144`, `274`, `648`).
 - `TickScheduler.scheduleTick`/`loadRandomTick` разыменовывают `part.tile()` без проверки (`TickScheduler.java:425, 446`), тогда как соседний `onTileMoved` аккуратно проверяет `world == null` и `instanceof WorldTickScheduler` (`TickScheduler.java:433–441`). Один и тот же класс защищается от неинициализированного состояния выборочно.
-- `TileMultipart.handlePacket` для типа 254 дважды вызывает `TileCache.findTile(...)` и сразу разыменовывает результат (`TileMultipart.java:826–840`) — при рассинхроне это `NPE` на клиенте вместо диагностируемого отказа.
+- `TileMultipart.handlePacket` адресует части по индексу: индекс за пределами списка давал `IndexOutOfBoundsException` (краш клиента) вместо диагностируемого отказа, а для типа 254 тайл дополнительно резолвился дважды (`TileMultipart.java:826–840`).
 
 Это не баги «по спецификации» (поведение частично задокументировано), но это ловушки для потребителей API и источник трудноуловимых крашей. Стоит либо запретить `null` явно (`Objects.requireNonNull`), либо сделать все обходы списка null-безопасными в одном месте.
 
@@ -162,7 +163,7 @@ if (e.getMessage() != null && e.getMessage().startsWith("DC: ")) { ... }
 
 `ChunkTickScheduler.scheduleTick` перебирает весь список тиков чанка (`TickScheduler.java:257–272`), чтобы найти существующую запись для той же части. При плотном редстоуне и сотнях частей на чанк это O(n²) на тик. Плюс `PartTickEntry` не имеет `equals/hashCode`, а сравнение в разных местах делается то через `Objects.equals` (строка 259), то через `==` (`receiveMoved`, строка 277) — семантика различается, хотя `TMultiPart` не переопределяет `equals`, и сегодня это эквивалентно. Замена `List` на `LinkedHashMap<TMultiPart, PartTickEntry>` даёт O(1) без изменения порядка.
 
-`MAINTAINERS.md` прямо требует измерять производительность (JFR-профиль, 5 прогонов) — это как раз точка, для которой измерение имеет смысл.
+Замена `List` на `LinkedHashMap` **недопустима без смены контракта**: `TickSchedulerEqualityRegressionTest` фиксирует, что равные части делят одну запись, а часть вправе переопределить `equals` без `hashCode`; кроме того, `SavedTickLoadingFunctionalTest` читает поле `tickList` рефлексией как `List`. Структура оставлена, разница `equals`/`==` задокументирована в коде, а стоимость сканирования ограничена числом запланированных частей одного чанка. `MAINTAINERS.md` требует измерять производительность (JFR-профиль, 5 прогонов) — это точка для измерения, а не для слепой замены структуры.
 
 ### F6. `.git-blame-ignore-revs` ссылается на коммит, которого нет — **L (информационно)**
 
@@ -274,3 +275,44 @@ if (e.getMessage() != null && e.getMessage().startsWith("DC: ")) { ... }
 | Микроблоки | `codechicken/microblock/*` (формы, `MicroMaterialRegistry`, `MicroOcclusion`, `MicroRecipe`) |
 | Контракты совместимости | `docs/migration/MAINTAINERS.md`, `DIVERGENCES.md`, `src/test/fixtures/abi/*` |
 | Проверки перед релизом | `docs/migration/MANUAL_CHECKS.md`, `docs/RELEASE_NOTES.md` |
+
+---
+
+## 11. Статус устранения замечаний
+
+Изменения внесены в этой ветке. Сборка и тесты в песочнице не запускались (нет JDK и доступа к GTNH Nexus), поэтому
+перед слиянием нужен прогон `./gradlew spotlessApply checkstyleTest build` и `./gradlew runFunctionalTestServer`.
+
+| # | Что сделано | Файлы | Статус |
+| --- | --- | --- | --- |
+| F1 | Добавлены `MultipartSPH.forgetPlayer(EntityPlayer)` и `MultipartSPH.onServerStopped()`; вызываются из `MultipartEventHandler.playerLoggedOut` и `MultipartMod.serverStopped`. Состояние игрока удаляется при выходе, всё сетевое состояние — при остановке сервера, до того как следующий мир начнёт раздавать entity ID заново. Тест: `MultipartSPHStateTest`, сценарии в игре — новый раздел `MANUAL_CHECKS.md` | `handler/MultipartSPH.java`, `handler/MultipartEventHandler.java`, `handler/MultipartMod.java`, `src/test/.../handler/MultipartSPHStateTest.java`, `docs/migration/MANUAL_CHECKS.md` | Исправлено; ключ по `entityId` и `PlayerEvent.Clone` оставлены как есть (новый объект игрока читает только свой ID, очистка при клонировании дала бы ложное отсутствие «уже отправлено») — остаточный риск требует проверки в игре |
+| F2 | `TickScheduler.WorldTickScheduler.load()` различает отсутствующий файл и повреждённый: второй пишет `warn` с исключением. `save()` переведён на try-with-resources, добавлена защита от `parent == null` | `TickScheduler.java` | Исправлено |
+| F3 | Новый `MultipartDisconnectException` (с сохранением префикса `DC: ` и методом `reason()`); `TileCache.findTile` бросает его; `MultipartCPH` ловит тип, а строковый префикс оставлен как совместимость со старыми jar-ами; индексы частей за пределами списка в `TileMultipart.handlePacket` теперь дают дисконнект вместо `IndexOutOfBoundsException` | `MultipartDisconnectException.java` (новый), `TileCache.java`, `handler/MultipartCPH.java`, `TileMultipart.java`, `src/test/.../MultipartDisconnectExceptionTest.java`, `src/test/.../handler/MultipartCPHDisconnectReasonTest.java` | Исправлено |
+| F4 | `TickScheduler.scheduleTick`/`loadRandomTick` бросают `IllegalStateException` с названием операции и части; `getWriteStream` — `IllegalArgumentException` вместо записи индекса `255`; javadoc обновлён. `setPartList(null)` оставлен разрешённым: это зафиксировано `TileMultipartLoadingTest` и клиентским functional-тестом | `TickScheduler.java`, `TileMultipart.java`, `src/test/.../TickSchedulerBindingRegressionTest.java` | Исправлено, кроме `setPartList(null)` — принято как зафиксированный контракт |
+| F5 | Структура хранения тиков не менялась (см. обоснование в §6), в `receiveMoved` добавлен комментарий об осознанном сравнении по идентичности; семантика зафиксирована в `MAINTAINERS.md` | `TickScheduler.java`, `docs/migration/MAINTAINERS.md` | Принято с обоснованием; оптимизация — только после профилирования |
+| F6 | Проверено через GitHub API: коммит `6b18eca` существует в upstream («[ci skip] spotlessApply with the new settings»). В песочнице история сжата до одного коммита, поэтому ссылка «висячая» только здесь | — | Ложная тревога среды, изменений не требуется |
+| F7 | `build-and-test.yml` пиннится по commit-SHA: reusable workflow GTNH, `checkout`, `setup-java`, `setup-gradle`, `upload-artifact`; добавлен комментарий, как обновлять. Сгенерированные `label-test*.yml` не тронуты — они перезаписываются генератором Label-Sync | `.github/workflows/build-and-test.yml` | Исправлено |
+| F8 | Рантайм-компилятор трейтов оставлен как есть; ограничения и точки регрессии уже покрыты дампами и functional-тестами. «Золотые» дампы сгенерированных классов — предложение на будущее, без кода | — | Принято как архитектурный риск |
+| F9 | God-классы не разрезались: публичные имена заморожены `AbiResolutionTest`, правка без прогона ABI-гейта опаснее пользы | — | Принято как технический долг |
+| F10 | Замороженные имена/опечатки не трогались (это и есть контракт совместимости) | — | Принято |
+| F11 | Новый `docs/PROTOCOL.md`: канал, типы 1/2/3, под-пакеты `253`/`254`/`255`, карта ID и ширина ID, лимиты, поведение при рассинхроне, кэши состояния | `docs/PROTOCOL.md` (новый) | Исправлено |
+| F12 | В `MAINTAINERS.md` зафиксирован критерий удаления мостов Extra Utilities (скан без `extrautilities-1.2.12.jar`) и порядок удаления одним изменением | `docs/migration/MAINTAINERS.md` | Исправлено |
+
+### Что изменилось в поведении
+
+Все изменения поведения занесены в [реестр отличий](docs/migration/DIVERGENCES.md) шестью строками: типизированный
+дисконнект и границы индексов, однократный резолв тайла при удалении, `IllegalStateException` для несвязанной части,
+`IllegalArgumentException` в `getWriteStream`, журналирование нечитаемого `multipart.dat`, очистка состояния watch при
+выходе игрока и остановке сервера.
+
+### Что осталось проверить на машине со сборкой
+
+1. `./gradlew spotlessApply checkstyleTest build` — форматирование (правки писались вручную, spotless может переставить
+   переносы), checkstyle, юнит-тесты, ABI-гейт, компиляция примеров API.
+2. `./gradlew runFunctionalTestServer` — 312 functional-тестов, включая `MultipartEventHandlerFunctionalTest`
+   (рефлексия по `updateMap`/`newWatchers`/`chunkWatchers`), `SavedTickLoadingFunctionalTest` (рефлексия по `tickList`) и
+   `TileCacheFunctionalTest` (текст дисконнекта `DC: Client multipart @...`).
+3. В игре: раздел «Player and world lifecycle» в [MANUAL_CHECKS.md](docs/migration/MANUAL_CHECKS.md) — выход и
+   переподключение игрока, смена измерения, перезапуск сервера, повреждённый `multipart.dat`, принудительный рассинхрон.
+4. К релизу добавить строку в [RELEASE_NOTES.md](docs/RELEASE_NOTES.md): новый тип `MultipartDisconnectException` и
+   точки очистки состояния (`forgetPlayer`, `onServerStopped`) существуют, но заметок об этом в разделе версии пока нет.

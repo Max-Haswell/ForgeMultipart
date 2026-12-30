@@ -47,5 +47,6 @@ public final class MultipartMod {
     public void serverStopped(FMLServerStoppedEvent event) {
         MultipartSaveLoad.setLoadingWorld(null);
         ControlKeyModifer.map().clear();
+        MultipartSPH.onServerStopped();
     }
 }

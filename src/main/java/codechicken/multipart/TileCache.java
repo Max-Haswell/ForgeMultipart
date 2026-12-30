@@ -41,6 +41,14 @@ public final class TileCache {
         map.clear();
     }
 
+    /**
+     * Finds the client tile of a block position: the live tile in the world, otherwise the cached copy of a tile that
+     * was replaced before the update packet arrived.
+     *
+     * @throws MultipartDisconnectException if neither exists, which means the client and the server disagree about this
+     *                                      block space; the client packet handler turns it into a plain disconnect
+     *                                      reason instead of a crash
+     */
     public static TileMultipart findTile(World world, BlockCoord c) {
         TileMultipart inWorld = BlockMultipart.getTile(world, c.x, c.y, c.z);
         if (inWorld != null) {
@@ -49,7 +57,7 @@ public final class TileCache {
 
         FlaggedTile entry = map.get(c);
         if (entry == null) {
-            throw new RuntimeException("DC: Client multipart @" + c + " not found");
+            throw new MultipartDisconnectException("Client multipart @" + c + " not found");
         }
 
         // A tile flagged removed is still returned; the flag only says the warning is expected.

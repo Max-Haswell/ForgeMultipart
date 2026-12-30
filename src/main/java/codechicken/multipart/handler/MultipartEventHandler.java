@@ -32,6 +32,7 @@ public final class MultipartEventHandler {
     @SubscribeEvent
     public void playerLoggedOut(cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent event) {
         ControlKeyModifer.map().remove(event.player);
+        MultipartSPH.forgetPlayer(event.player);
     }
 
     @SubscribeEvent
