@@ -126,7 +126,7 @@ workflow has just created. The job checks out with `fetch-depth: 0`, because the
 both need the tags to be in the clone.
 
 A hand-written table in `release-notes/<tag>.md` wins over the generated one. Use it when the commits need grouping, or
-when the history reaches further back than the previous release — that is what `release-notes/v2.md` does, since `v2` is
+when the history reaches further back than the previous release — that is what `release-notes/v1.md` does, since `v1` is
 the first tag of the fork and the range would otherwise start inside upstream.
 
 ```powershell
