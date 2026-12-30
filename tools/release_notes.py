@@ -12,8 +12,6 @@ The release page always has the same two sections:
        git history between the previous version tag and <tag>.
     2. "Установка" - how to install the jars from the release.
 
-The page ends with the compare link to the previous release, when there is one.
-
 Environment: GITHUB_REPOSITORY (owner/repo) - defaults to Max-Haswell/ForgeMultipart.
 """
 
@@ -123,11 +121,6 @@ def main() -> int:
     body.append(curated if curated else auto_table(tag, prev))
     body.append("")
     body.append(install_section(tag))
-    if prev:
-        body.append(
-            f"---\n\nПолный список коммитов: "
-            f"[{prev}...{tag}](https://github.com/{REPO}/compare/{prev}...{tag})"
-        )
     print("\n".join(body))
     return 0
 
