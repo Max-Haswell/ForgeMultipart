@@ -291,12 +291,21 @@ if (e.getMessage() != null && e.getMessage().startsWith("DC: ")) { ... }
 | F4 | `TickScheduler.scheduleTick`/`loadRandomTick` бросают `IllegalStateException` с названием операции и части; `getWriteStream` — `IllegalArgumentException` вместо записи индекса `255`; javadoc обновлён. `setPartList(null)` оставлен разрешённым: это зафиксировано `TileMultipartLoadingTest` и клиентским functional-тестом | `TickScheduler.java`, `TileMultipart.java`, `src/test/.../TickSchedulerBindingRegressionTest.java` | Исправлено, кроме `setPartList(null)` — принято как зафиксированный контракт |
 | F5 | Структура хранения тиков не менялась (см. обоснование в §6), в `receiveMoved` добавлен комментарий об осознанном сравнении по идентичности; семантика зафиксирована в `MAINTAINERS.md` | `TickScheduler.java`, `docs/migration/MAINTAINERS.md` | Принято с обоснованием; оптимизация — только после профилирования |
 | F6 | Проверено через GitHub API: коммит `6b18eca` существует в upstream («[ci skip] spotlessApply with the new settings»). В песочнице история сжата до одного коммита, поэтому ссылка «висячая» только здесь | — | Ложная тревога среды, изменений не требуется |
-| F7 | `build-and-test.yml` пиннится по commit-SHA: reusable workflow GTNH, `checkout`, `setup-java`, `setup-gradle`, `upload-artifact`; добавлен комментарий, как обновлять. Сгенерированные `label-test*.yml` не тронуты — они перезаписываются генератором Label-Sync | `.github/workflows/build-and-test.yml` | Исправлено |
+| F7 | `build-and-test.yml` пиннится по commit-SHA: reusable workflow GTNH, `checkout`, `setup-java`, `setup-gradle`, `upload-artifact`; добавлен комментарий, как обновлять. Сгенерированные `label-test*.yml` не тронуты — они перезаписываются генератором Label-Sync; тем же SHA запинен `release-tags.yml`, который запускается с правами на создание релиза | `.github/workflows/build-and-test.yml`, `.github/workflows/release-tags.yml` | Исправлено |
 | F8 | Рантайм-компилятор трейтов оставлен как есть; ограничения и точки регрессии уже покрыты дампами и functional-тестами. «Золотые» дампы сгенерированных классов — предложение на будущее, без кода | — | Принято как архитектурный риск |
 | F9 | God-классы не разрезались: публичные имена заморожены `AbiResolutionTest`, правка без прогона ABI-гейта опаснее пользы | — | Принято как технический долг |
 | F10 | Замороженные имена/опечатки не трогались (это и есть контракт совместимости) | — | Принято |
 | F11 | Новый `docs/PROTOCOL.md`: канал, типы 1/2/3, под-пакеты `253`/`254`/`255`, карта ID и ширина ID, лимиты, поведение при рассинхроне, кэши состояния | `docs/PROTOCOL.md` (новый) | Исправлено |
 | F12 | В `MAINTAINERS.md` зафиксирован критерий удаления мостов Extra Utilities (скан без `extrautilities-1.2.12.jar`) и порядок удаления одним изменением | `docs/migration/MAINTAINERS.md` | Исправлено |
+
+### Версия релиза
+
+Первый релиз форка публикуется под тегом **`v2`**, при этом версия самого мода остаётся **`2.0.0`**. Причина: пак и
+аддоны объявляют диапазон `ForgeMultipart@[2.0.0,)` (`docs/API.md`, `docs/api/*`), а имя тега в роли версии мода дало бы
+строку `v2`, которая в сравнении FML ниже `2.0.0`, и зависимые моды перестали бы грузиться. Поэтому
+`generateGradleTokenClass` в `gradle.properties` отключён, а `codechicken.multipart.Tags` и `src/main/resources/mcmod.info`
+содержат литерал `2.0.0` (порядок обновления — в `MAINTAINERS.md`, раздел *Release versioning*). Тег при этом задаёт имя
+GitHub-релиза и имя файла: `ForgeMultipart-v2.jar`, `ForgeMultipart-v2-dev.jar`, `ForgeMultipart-v2-sources.jar`.
 
 ### Что изменилось в поведении
 
@@ -314,5 +323,6 @@ if (e.getMessage() != null && e.getMessage().startsWith("DC: ")) { ... }
    `TileCacheFunctionalTest` (текст дисконнекта `DC: Client multipart @...`).
 3. В игре: раздел «Player and world lifecycle» в [MANUAL_CHECKS.md](docs/migration/MANUAL_CHECKS.md) — выход и
    переподключение игрока, смена измерения, перезапуск сервера, повреждённый `multipart.dat`, принудительный рассинхрон.
-4. К релизу добавить строку в [RELEASE_NOTES.md](docs/RELEASE_NOTES.md): новый тип `MultipartDisconnectException` и
-   точки очистки состояния (`forgetPlayer`, `onServerStopped`) существуют, но заметок об этом в разделе версии пока нет.
+4. Релиз: раздел `v2` в [RELEASE_NOTES.md](docs/RELEASE_NOTES.md) добавлен (новый тип дисконнекта, очистка состояния
+   при выходе игрока и остановке сервера); тег `v2` публикует workflow `release-tags.yml`, версия мода при этом
+   остаётся `2.0.0` — см. «Версия релиза» выше.

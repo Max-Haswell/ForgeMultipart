@@ -2,8 +2,27 @@
 
 For mod authors who depend on ForgeMultipart (FMP).
 
+- [v2](#v2---first-release-of-this-fork): mod version `2.0.0`, the failure-path hardening pass.
 - [2.1.0](#210---scala-removed): the Scala-shaped API is gone.
 - [2.0.0](#200---the-java-port): the Java port, and what breaks when you rebuild an older integration.
+
+# v2 - first release of this fork
+
+**The release is called `v2`; the mod version stays `2.0.0`,** so the `ForgeMultipart@[2.0.0,)` range that packs and
+addons declare keeps resolving (see [release versioning](migration/MAINTAINERS.md#release-versioning)). No API is
+removed, renamed or re-signed; every change sits in an error or lifecycle path, and each one has a regression test or a
+scenario in the [manual checks](migration/MANUAL_CHECKS.md).
+
+- A part index outside the tile's part list in a client packet ends the connection through
+  `MultipartDisconnectException`, the same path a missing tile already used, instead of an uncaught
+  `IndexOutOfBoundsException` from the network handler. The wire text still starts with `DC: `, so old servers and
+  clients keep parsing it.
+- `TickScheduler.scheduleTick` and `loadRandomTick` now throw an `IllegalStateException` naming the operation and the
+  part when it is not bound to a tile, instead of an `ArrayIndexOutOfBoundsException` from `partList.get(255)`.
+  `TileMultipart.getWriteStream` reports `IllegalArgumentException` for a part that is not in the tile.
+- A corrupt `multipart.dat` is logged instead of silently falling back to world time; a missing one stays silent.
+- `MultipartSPH` drops per-player network state on logout and all transient network state when the server stops, so a
+  rejoin or a world switch cannot reuse entity IDs from the previous session.
 
 # 2.1.0 - Scala removed
 

@@ -9,6 +9,8 @@ permissions:
   contents: write
 
 jobs:
+  # Pinned by commit SHA for the same reason as build-and-test.yml: this job runs with release credentials and creates
+  # the GitHub release. Bump both workflows together.
   release-tags:
-    uses: GTNewHorizons/GTNH-Actions-Workflows/.github/workflows/release-tags.yml@master
+    uses: GTNewHorizons/GTNH-Actions-Workflows/.github/workflows/release-tags.yml@e6c8aba835c506d70947c5f5c6919b1d719db8c6 # master
     secrets: inherit
