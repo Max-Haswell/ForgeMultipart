@@ -48,6 +48,12 @@ current mechanisms, not port history.
   Parse failures retain bytes, null results are cached, load failures retry, and dump failures follow publication.
   Ordinary duplicate `define` errors remain reflection-wrapped; direct LinkageError handling is case-sensitive and
   its null-message behavior is characterized. Do not silently alter these.
+- `TileMultipartClient` and the `scalatraits` classes are transformed into interfaces at runtime, so at runtime they
+  are not subtypes of `TileMultipart`. Never assign the result of `BlockMultipart.getClientTile` to a `TileMultipart`
+  variable directly: the compiler writes a stack map frame that the JVM rejects with a `VerifyError` as soon as the
+  class loads, on the client and on a dedicated server alike. Keep the `TileMultipart.class.cast(...)` that
+  `BlockMultipart` and `MultipartRenderer` use. Unit tests run without the transformer and cannot catch this; only
+  `runFunctionalTestServer` does.
 
 ## Contracts to preserve
 
