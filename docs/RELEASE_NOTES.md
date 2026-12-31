@@ -2,12 +2,22 @@
 
 For mod authors who depend on ForgeMultipart (FMP).
 
+- [v8](#v8---nei-recipe-page): a recipe page in NEI, open to other mods.
 - [v7](#v7---faces-culled-across-block-boundaries): no dark seam where translucent panels meet.
 - [v6](#v6---microblocks-can-be-switched-off): microblocks can be switched off, the config speaks Russian.
 - [v5](#v5---the-mod-version-follows-the-release-tag): the mod reports `5.0.0` for release `v5`.
 - [v2](#v2---first-release-of-this-fork): mod version `2.0.0`, the failure-path hardening pass.
 - [2.1.0](#210---scala-removed): the Scala-shaped API is gone.
 - [2.0.0](#200---the-java-port): the Java port, and what breaks when you rebuild an older integration.
+
+# v8 - NEI recipe page
+
+- **NEI:** a Microblock Crafting page shows how to cut and glue microblocks. While Extra Utilities is installed, its own
+  page shows FMP's own recipes instead, and the page keeps to the recipes other mods registered.
+- **`IMicroMaterialRecipe`:** [recipes that take any microblock material](api/MATERIAL_RECIPES.md). FMP's NEI page shows
+  those of every mod, and a lookup of a microblock goes to the material it is made of.
+
+Release `v8` reports `8.0.0` to FML (see [release versioning](migration/MAINTAINERS.md#release-versioning)).
 
 # v7 - faces culled across block boundaries
 

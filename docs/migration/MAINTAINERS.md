@@ -13,7 +13,8 @@ current mechanisms, not port history.
    whose scan (`tools/AbiScan.java`) no longer lists `extrautilities-1.2.12.jar`; record that scan with the release notes.
    Then delete `TileMultipart.partList()`, `MicroMaterialRegistry.getIdMap()`, `MaterialRenderHelper$` (fold it into
    `MaterialRenderHelper`) and the deprecated `registerParts(IPartFactory, ...)`, empty the expected set in
-   `ScalaReferenceTest`, and list their rows in the `REMOVED` allowlist of `AbiResolutionTest`. Do it in one change: the
+   `ScalaReferenceTest`, and list their rows in the `REMOVED` allowlist of `AbiResolutionTest`. Drop the Extra Utilities
+   check in `MicroblockRecipeHandler` too: it hides FMP's own recipes while their page exists. Do it in one change: the
    Scala check, the ABI check and the dev-jar example compilation all move together.
 3. **Measure performance** with the [protocol below](#performance-validation).
 
