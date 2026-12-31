@@ -2,11 +2,25 @@
 
 For mod authors who depend on ForgeMultipart (FMP).
 
+- [v7](#v7---faces-culled-across-block-boundaries): no dark seam where translucent panels meet.
 - [v6](#v6---microblocks-can-be-switched-off): microblocks can be switched off, the config speaks Russian.
 - [v5](#v5---the-mod-version-follows-the-release-tag): the mod reports `5.0.0` for release `v5`.
 - [v2](#v2---first-release-of-this-fork): mod version `2.0.0`, the failure-path hardening pass.
 - [2.1.0](#210---scala-removed): the Scala-shaped API is gone.
 - [2.0.0](#200---the-java-port): the Java port, and what breaks when you rebuild an older integration.
+
+# v7 - faces culled across block boundaries
+
+Microblock faces were culled only against parts in the same block, so a wall of translucent panels showed a dark line
+at every block boundary. A face that lies on a block boundary is now skipped when a microblock of the same material in
+the next block fully covers it. Hollow covers never count on their slot side, and a post cut in two counts per segment.
+
+Client rendering only: saves, networking and part behavior are unchanged, and draws outside world rendering - items,
+the placement preview, schematics - keep their previous masks, because the culling reads the world through
+`CCRenderState.lightMatrix` and stays off when it is not set. `MicroOcclusion.neighbourMask` is public so that a mod
+drawing its own microblock faces can ask for the same mask. Ports upstream 2.1.1 (PR #69).
+
+Release `v7` reports `7.0.0` to FML (see [release versioning](migration/MAINTAINERS.md#release-versioning)).
 
 # v6 - microblocks can be switched off
 
