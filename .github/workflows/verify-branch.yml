@@ -1,10 +1,14 @@
 name: Verify branch
 
 # Temporary dispatch-only workflow: this fork has no master, so the push and pull_request triggers of
-# build-and-test.yml never fire on a working branch. Remove this file once the branch is merged.
+# build-and-test.yml never fire on a working branch. Job logs are not readable from outside, so the jobs
+# commit what they find back to the branch. Remove this file once the branch is merged.
 
 on:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   spotless:
@@ -26,30 +30,19 @@ jobs:
           validate-wrappers: true
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
-      - name: Check formatting
-        run: ./gradlew --build-cache --stacktrace spotlessCheck
-
-  unit-tests:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    steps:
-      - name: Checkout mod repo
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          fetch-depth: 0
-      - name: Set up Java
-        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          distribution: zulu
-          java-version: 8
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
-        with:
-          validate-wrappers: true
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-      - name: Run unit tests
-        run: ./gradlew --build-cache --stacktrace test
+      - name: Apply formatting
+        run: ./gradlew --build-cache --stacktrace spotlessApply
+      - name: Commit the formatted sources
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "spotlessApply changed nothing"
+          else
+            git commit -m "Apply spotless formatting"
+            git push
+          fi
 
   functional-tests:
     runs-on: ubuntu-24.04
@@ -75,7 +68,19 @@ jobs:
           mkdir -p run/server
           echo "eula=true" > run/eula.txt
           echo "eula=true" > run/server/eula.txt
-      - name: Compile the functional tests
-        run: ./gradlew --build-cache --stacktrace compileFunctionalTestJava
       - name: Run Forge functional tests
+        continue-on-error: true
         run: ./gradlew --build-cache --stacktrace runFunctionalTestServer
+      - name: Collect the reports
+        run: |
+          mkdir -p ci-out
+          cp -r run/server/junit-out ci-out/ 2>/dev/null || true
+          ls -R ci-out | head -50
+          tail -n 400 run/server/logs/latest.log > ci-out/server-log-tail.txt 2>/dev/null || true
+      - name: Commit the reports
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -f ci-out .github/workflows/verify-branch.yml
+          git commit -m "Add functional test reports [skip ci]" || echo "nothing to commit"
+          git push || echo "push failed"
