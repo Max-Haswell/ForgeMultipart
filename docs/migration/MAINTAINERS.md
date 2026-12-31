@@ -103,19 +103,31 @@ Other mods link, reflect on or store all of the following. Changing one is a bre
 
 ## Release versioning
 
-The project carries two version numbers on purpose:
+One number, two spellings. The git tag names the release and the files; the version the mod reports to FML is the same
+tag in semver form, and `build.gradle` derives both from it:
 
-| Where | Value | Source |
+| Where | Value on tag `v4` | Source |
 | --- | --- | --- |
-| Git tag, GitHub release, jar file names | `v2`, `v3`, ... | the tag: `com.palantir.git-version` feeds it into the Gradle version, so a build on tag `v2` produces `ForgeMultipart-v2.jar` |
-| Version FML sees (`@Mod(version = ...)` and `mcmod.info`) | `2.0.0` | hand-maintained in `src/main/java/codechicken/multipart/Tags.java` and `src/main/resources/mcmod.info` |
+| Git tag, GitHub release, jar file names | `v4` | the tag: `com.palantir.git-version` puts it into the Gradle version, and the build keeps it as the archive version - `ForgeMultipart-v4.jar`, `-v4-dev.jar`, `-v4-sources.jar` |
+| Version FML sees (`@Mod(version = ...)` and `mcmod.info`) | `4.0.0` | `releaseTag.substring(1) + ".0.0"` in `build.gradle`, which feeds the generated `codechicken.multipart.Tags` and `${modVersion}` in `mcmod.info` |
 
-Dependent mods and [the API docs](../API.md) declare `ForgeMultipart@[2.0.0,)`. A tag in that place would make the mod
-version `v2`, which FML compares as lower than `2.0.0`, and every such dependent would refuse to load. That is why
-`generateGradleTokenClass` is empty in `gradle.properties`: the generated token class exists only to stamp the Gradle
-version into the mod metadata.
+The tag itself cannot be that second number: dependent mods and [the API docs](../API.md) declare
+`ForgeMultipart@[2.0.0,)`, FML sorts `v4` below `2.0.0`, and every such dependent would refuse to load. `v1` reporting
+`2.0.0` instead of `1.0.0` is the same constraint seen from the other side: it was built before this rule and stays as
+published.
 
-Bump both literals together, and the documented range when the major version changes:
+A release is one command pair, then the workflow does the rest:
+
+```powershell
+.\gradlew.bat clean spotlessApply checkstyleTest build
+# build/libs/ForgeMultipart-<tag>.jar must exist; check the version inside it before tagging:
+#   unzip -p build/libs/ForgeMultipart-v5.jar mcmod.info   ->   "version": "5.0.0"
+git tag v5
+git push origin v5
+```
+
+Pushing the tag runs `.github/workflows/release-tags.yml`: it assembles the jar, creates the GitHub release named after
+the tag, and applies the page format below to it.
 
 ### Release page
 
@@ -139,18 +151,8 @@ and it is required when the commits need grouping or when the history starts bef
 `<tag>`.
 
 ```powershell
-python tools\release_notes.py v4   # preview the page before tagging
+python tools\release_notes.py v5   # preview the page before tagging
 ```
-
-```powershell
-.\gradlew.bat clean spotlessApply checkstyleTest build
-# Expected in the jar: unzip -p build/libs/ForgeMultipart-<tag>.jar mcmod.info  ->  "version": "<mod version>"
-git tag v4
-git push origin v4
-```
-
-Pushing the tag runs `.github/workflows/release-tags.yml`, which assembles the jar and creates the GitHub release named
-after the tag. A pack that needs the new release but not the new code can keep its `[2.0.0,)` declaration.
 
 ## Verification
 

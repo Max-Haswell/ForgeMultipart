@@ -2,9 +2,22 @@
 
 For mod authors who depend on ForgeMultipart (FMP).
 
+- [v5](#v5---the-mod-version-follows-the-release-tag): the mod reports `5.0.0` for release `v5`.
 - [v2](#v2---first-release-of-this-fork): mod version `2.0.0`, the failure-path hardening pass.
 - [2.1.0](#210---scala-removed): the Scala-shaped API is gone.
 - [2.0.0](#200---the-java-port): the Java port, and what breaks when you rebuild an older integration.
+
+# v5 - the mod version follows the release tag
+
+Starting with this release the version inside the jar is the release tag in semver form: tag `v5` reports `5.0.0` to
+FML, while the tag still names the GitHub release and the files (`ForgeMultipart-v5.jar`). Both come from one place -
+the tag - so they cannot drift apart, and nothing has to be edited by hand when a release is cut.
+
+Why the second number exists: packs and addons declare `ForgeMultipart@[2.0.0,)`, and FML sorts a tag-shaped version
+such as `v5` below `2.0.0`, which would stop those mods from loading. The API is unchanged, and the documented range
+resolves against this release.
+
+Releases up to `v4` report `2.0.0`: that is the version they were built with.
 
 # v2 - first release of this fork
 

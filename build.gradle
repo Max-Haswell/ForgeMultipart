@@ -4,6 +4,21 @@ plugins {
     id 'com.gtnewhorizons.gtnhconvention'
 }
 
+// The release is named after the git tag (`v4`), and so are the published files. The version the mod reports to FML is
+// the same tag in semver form, because FML compares dependency ranges against it and dependents declare
+// `ForgeMultipart@[2.0.0,)`: v4 -> 4.0.0.
+def releaseTag = version.toString()
+def modVersion = releaseTag ==~ /v\d+/ ? releaseTag.substring(1) + '.0.0' : releaseTag
+version = modVersion
+ext.modVersion = modVersion
+// Keep the tag in the file names: ForgeMultipart-v4.jar, -v4-dev.jar, -v4-sources.jar. AbstractArchiveTask rather than
+// Jar, so the reobfuscated and sources artifacts are covered whatever their task type is.
+tasks.withType(org.gradle.api.tasks.bundling.AbstractArchiveTask).configureEach { task ->
+    if (task.name != 'functionalTestJar') {
+        task.archiveVersion.set(releaseTag)
+    }
+}
+
 tasks.test {
     useJUnitPlatform()
     // AbiResolutionTest reads the fixtures from the source tree and writes a report for review.

@@ -16,7 +16,7 @@ The page has one fixed shape, and every release uses it unchanged:
     1. download ...
     2. drop into mods/ ...
     3. only the plain jar goes into mods/ ...
-    4. the mod version inside the jar ...
+    4. the mod version inside the jar, which build.gradle derives from the tag (v4 -> 4.0.0) ...
 
 The table is release-notes/<tag>.md when that file exists (hand-written, grouped,
 Russian), and otherwise the git history between the previous version tag and <tag>.
@@ -37,6 +37,8 @@ FORGE_VERSION = "10.13.4.1614"
 # The version FML compares dependency ranges against; it deliberately differs from the release name.
 MOD_VERSION = "2.0.0"
 AUTO_LIMIT = 40  # never list the whole history on the page
+# Tags released before v5 were built while the mod version was a hand-maintained literal in Tags.java and mcmod.info.
+LEGACY_MOD_VERSIONS = {"v1": "2.0.0", "v2": "2.0.0", "v3": "2.0.0", "v4": "2.0.0"}
 FORK_TAG = re.compile(r"^v\d+$")  # fork releases are v1, v2, v3 … (upstream tags look like 2.1.0)
 
 
@@ -105,8 +107,26 @@ def curated_notes(tag: str) -> str:
     return ""
 
 
+def mod_version(tag: str) -> str:
+    """The version the mod reports to FML: the tag in semver form (v4 -> 4.0.0), as build.gradle derives it."""
+    if tag in LEGACY_MOD_VERSIONS:
+        return LEGACY_MOD_VERSIONS[tag]
+    return f"{tag[1:]}.0.0" if re.fullmatch(r"v\d+", tag) else tag
+
+
 def install_section(tag: str) -> str:
     jar = f"ForgeMultipart-{tag}.jar"
+    mod = mod_version(tag)
+    if tag in LEGACY_MOD_VERSIONS:
+        version_line = (
+            f"Версия мода внутри jar — `{mod}`, она не совпадает с именем релиза: аддоны объявляют диапазон\n"
+            f"   `ForgeMultipart@[2.0.0,)`, и он должен продолжать выполняться."
+        )
+    else:
+        version_line = (
+            f"Версия мода внутри jar — `{mod}`: она выводится из имени релиза (`{tag}` → `{mod}`), потому что FML\n"
+            f"   сравнивает с ней диапазоны зависимостей, а аддоны объявляют `ForgeMultipart@[2.0.0,)`."
+        )
     return f"""### Установка
 
 1. Скачайте `{jar}` (раздел Assets ниже).
@@ -114,8 +134,7 @@ def install_section(tag: str) -> str:
    библиотека: своих блоков и предметов у неё нет, но без неё не запустятся моды, которые её используют.
 3. В `mods/` кладите только `{jar}`: `-dev` — деобфусцированный артефакт для компиляции аддонов,
    `-sources` — исходники. Для игры они не нужны.
-4. Версия мода внутри jar — `{MOD_VERSION}`, она не совпадает с именем релиза: аддоны объявляют диапазон
-   `ForgeMultipart@[{MOD_VERSION},)`, и он должен продолжать выполняться.
+4. {version_line}
 """
 
 
