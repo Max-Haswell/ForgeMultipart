@@ -119,6 +119,20 @@ def install_section(tag: str) -> str:
 """
 
 
+def check_commit_links(text: str) -> None:
+    """Warn about a row that links a commit the repository does not have (a rewritten or unpushed SHA)."""
+    # A shallow clone (fetch-depth: 1) lacks the older commits, so every link would look broken there.
+    try:
+        if git("rev-parse", "--is-shallow-repository") == "true":
+            print("note: shallow clone, skipping the commit link check", file=sys.stderr)
+            return
+    except subprocess.CalledProcessError:
+        return
+    for sha in sorted(set(re.findall(r"/commit/([0-9a-f]{7,40})\)", text))):
+        if subprocess.run(["git", "cat-file", "-e", sha + "^{commit}"], capture_output=True).returncode != 0:
+            print(f"warning: a row links {sha}, which is not a commit in this clone", file=sys.stderr)
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print(__doc__, file=sys.stderr)
@@ -138,7 +152,9 @@ def main() -> int:
         install_section(tag).rstrip("\n"),
         "",
     ]
-    print("\n".join(body))
+    page = "\n".join(body)
+    check_commit_links(page)
+    print(page)
     return 0
 
 

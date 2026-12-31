@@ -124,7 +124,7 @@ The page shape below is a rule, not a preference: every release uses it unchange
 | Part | Rule |
 | --- | --- |
 | Headings | `### Внесённые изменения` and `### Установка` - third level, exactly these two |
-| Table | columns `#`, `Описание изменений`, `Коммит`; one row per change; the description opens with a bold sentence naming the file or class, the commit cell links the commit (`https://github.com/<owner>/<repo>/commit/<sha>`) |
+| Table | columns `#`, `Описание изменений`, `Коммит`; one row per change; the description opens with a bold sentence naming the file or class, the commit cell links the commit (`https://github.com/<owner>/<repo>/commit/<sha>`). The link must resolve: fill the SHA in after the change commit is final, because `--amend` rewrites it, and `tools/release_notes.py` prints a warning when a row points at a commit the clone does not have |
 | Divider | a single `---` between the table and the install section |
 | Install | four numbered steps: the plain jar goes into `mods/`, `-dev` and `-sources` are development artifacts, and the last step states the mod version inside the jar and the `ForgeMultipart@[2.0.0,)` range |
 | Nothing else | no compare link to the previous release, no summary above the table, no auto-generated "What's Changed" block |
