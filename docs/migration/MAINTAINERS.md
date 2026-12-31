@@ -119,25 +119,34 @@ Bump both literals together, and the documented range when the major version cha
 
 ### Release page
 
-Every release page has the same shape: `## Внесённые изменения` with a table of rows `# | описание | коммит`, then
-`## Установка`. Nothing else: no compare link to the previous release, the changelog lives in the table.
-`tools/release_notes.py <tag>` composes that page, and the `format-release` job of
-`.github/workflows/release-tags.yml` applies it to the release the reusable workflow has just created. The job checks
-out with `fetch-depth: 0`, because the generated table needs the previous tag to be in the clone.
+The page shape below is a rule, not a preference: every release uses it unchanged, and both sections are in Russian.
 
-A hand-written table in `release-notes/<tag>.md` wins over the generated one. Use it when the commits need grouping, or
-when the history reaches further back than the previous release — that is what `release-notes/v1.md` does, since `v1` is
-the first tag of the fork and the range would otherwise start inside upstream.
+| Part | Rule |
+| --- | --- |
+| Headings | `### Внесённые изменения` and `### Установка` - third level, exactly these two |
+| Table | columns `#`, `Описание изменений`, `Коммит`; one row per change; the description opens with a bold sentence naming the file or class, the commit cell links the commit (`https://github.com/<owner>/<repo>/commit/<sha>`) |
+| Divider | a single `---` between the table and the install section |
+| Install | four numbered steps: the plain jar goes into `mods/`, `-dev` and `-sources` are development artifacts, and the last step states the mod version inside the jar and the `ForgeMultipart@[2.0.0,)` range |
+| Nothing else | no compare link to the previous release, no summary above the table, no auto-generated "What's Changed" block |
+
+`tools/release_notes.py <tag>` emits exactly this skeleton, and the `format-release` job of
+`.github/workflows/release-tags.yml` applies it to the release the reusable workflow has just created. The job checks out
+with `fetch-depth: 0`, because the generated table needs the previous tag to be in the clone.
+
+The table comes from `release-notes/<tag>.md` when that file exists: that is where a hand-written grouped table lives,
+and it is required when the commits need grouping or when the history starts before the previous release (see
+`release-notes/v1.md`). Otherwise the rows are generated from the commit subjects between the previous version tag and
+`<tag>`.
 
 ```powershell
-python tools\release_notes.py v3   # preview the page before tagging
+python tools\release_notes.py v4   # preview the page before tagging
 ```
 
 ```powershell
 .\gradlew.bat clean spotlessApply checkstyleTest build
 # Expected in the jar: unzip -p build/libs/ForgeMultipart-<tag>.jar mcmod.info  ->  "version": "<mod version>"
-git tag v3
-git push origin v3
+git tag v4
+git push origin v4
 ```
 
 Pushing the tag runs `.github/workflows/release-tags.yml`, which assembles the jar and creates the GitHub release named
