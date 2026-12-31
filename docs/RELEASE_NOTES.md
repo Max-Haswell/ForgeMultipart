@@ -20,6 +20,11 @@ the placement preview, schematics - keep their previous masks, because the culli
 `CCRenderState.lightMatrix` and stays off when it is not set. `MicroOcclusion.neighbourMask` is public so that a mod
 drawing its own microblock faces can ask for the same mask. Ports upstream 2.1.1 (PR #69).
 
+
+The `v7` tag was re-cut after the first release: `MicroOcclusion.neighbourMask` declared its tile local as
+`TileMultipart`, but the game replaces `TileMultipartClient` with an interface, so the class failed bytecode
+verification on a dedicated server. The explicit `TileMultipart.class.cast` that the rest of the code base uses
+is back.
 Release `v7` reports `7.0.0` to FML (see [release versioning](migration/MAINTAINERS.md#release-versioning)).
 
 # v6 - microblocks can be switched off
