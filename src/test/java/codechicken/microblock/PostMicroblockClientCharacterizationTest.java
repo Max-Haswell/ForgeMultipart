@@ -115,8 +115,7 @@ class PostMicroblockClientCharacterizationTest {
             next.material_$eq(42);
             assertEquals(0, f.skippedSides(side, next));
 
-            FaceMicroblockTraitsCharacterizationTest.Reference cover =
-                    new FaceMicroblockTraitsCharacterizationTest.Reference();
+            FaceMicroblockTraitsCharacterizationTest.Reference cover = new FaceMicroblockTraitsCharacterizationTest.Reference();
             cover.renderBounds_$eq(
                     new Cuboid6(0, 0, 0, 1, 0.125, 1).apply(Rotation.sideRotations[side ^ 1].at(Vector3.center)));
             assertEquals(0, f.skippedSides(side, cover));

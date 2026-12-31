@@ -66,8 +66,8 @@ public final class MicroblockProxy {
     }
 
     public static Item createSaw(ConfigFile config, String name, int strength) {
-        ConfigTag sawTag = config.getTag(name).useBraces().setComment(
-                "Пила: durability — прочность инструмента. 0 или меньше — пила не изнашивается.");
+        ConfigTag sawTag = config.getTag(name).useBraces()
+                .setComment("Пила: durability — прочность инструмента. 0 или меньше — пила не изнашивается.");
         Item saw = new ItemSaw(sawTag, strength).setUnlocalizedName("microblock:" + name)
                 .setTextureName("microblock:" + name);
         GameRegistry.registerItem(saw, name);

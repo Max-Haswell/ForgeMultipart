@@ -34,8 +34,8 @@ public final class MicroblockMod {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         if (!MultipartProxy.microblocksEnabled()) {
-            MultipartProxy.logger()
-                    .info("Микроблоки этого мода отключены: enableMicroblocks=false в multipart.cfg. "
+            MultipartProxy.logger().info(
+                    "Микроблоки этого мода отключены: enableMicroblocks=false в multipart.cfg. "
                             + "Регистрируется только API ForgeMultipart.");
             return;
         }
