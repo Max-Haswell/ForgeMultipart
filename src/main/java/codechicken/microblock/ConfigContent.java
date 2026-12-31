@@ -2,9 +2,11 @@ package codechicken.microblock;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileReader;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -180,19 +182,20 @@ public final class ConfigContent {
     }
 
     private static void generateDefaultIO(File cfgFile) throws IOException {
-        PrintWriter writer = new PrintWriter(cfgFile);
-        writer.println("#Configuration file for adding microblock materials for aesthetic blocks added by mods");
-        writer.println("#Each line needs to be of the form <name>:<meta>");
-        writer.println(
-                "#<name> is the unlocalised name or registry key of the block/item enclosed in quotes. NEI can help you find these");
-        writer.println(
-                "#<meta> may be ommitted, in which case it defaults to 0, otherwise it can be a number, a comma separated list of numbers, or a dash separated range");
-        writer.println("#Ex. \"dirt\" \"minecraft:planks\":3 \"iron_ore\":1,2,3,5 \"ThermalFoundation:Storage\":0-15");
+        PrintWriter writer = new PrintWriter(cfgFile, "UTF-8");
+        writer.println("#Файл для добавления материалов микроблоков из блоков других модов.");
+        writer.println("#Вид строки: <имя>:<meta>; строки с # в начале — комментарии.");
+        writer.println("#<имя> — имя или registry key блока/предмета в кавычках; найти их поможет NEI.");
+        writer.println("#<meta> можно не указывать — тогда это 0, иначе число, список через запятую");
+        writer.println("#или диапазон через дефис.");
+        writer.println("#Пример: \"dirt\" \"minecraft:planks\":3 \"iron_ore\":1,2,3,5");
+        writer.println("#        \"ThermalFoundation:Storage\":0-15");
         writer.close();
     }
 
     private static void loadLinesIO(File cfgFile) throws IOException {
-        BufferedReader reader = new BufferedReader(new FileReader(cfgFile));
+        BufferedReader reader = new BufferedReader(
+                new InputStreamReader(new FileInputStream(cfgFile), StandardCharsets.UTF_8));
         String line;
         do {
             line = reader.readLine();

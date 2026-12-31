@@ -12,7 +12,11 @@ import codechicken.multipart.handler.MultipartProxy;
 public final class DebugPrinter {
 
     // debug and logger are not final so Forge tests can substitute them through reflection.
-    private static boolean debug = MultipartProxy.config().getTag("debug_asm").getBooleanValue(!ObfMapping.obfuscated);
+    private static boolean debug = MultipartProxy.config().getTag("debug_asm")
+            .setComment(
+                    "Писать в папку asm/multipart дамп сгенерированного байткода классов-тайлов (отладка).\n"
+                            + "По умолчанию включено только в деобфусцированном окружении, то есть в dev-клиенте.")
+            .getBooleanValue(!ObfMapping.obfuscated);
     private static Logger logger = LogManager.getLogger("Multipart ASM");
     private static final File dir = new File("asm/multipart");
     private static int permGenUsed;

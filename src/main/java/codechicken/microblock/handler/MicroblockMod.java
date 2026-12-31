@@ -5,6 +5,7 @@ import codechicken.microblock.ConfigContent;
 import codechicken.microblock.DefaultContent;
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.multipart.Tags;
+import codechicken.multipart.handler.MultipartProxy;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.SidedProxy;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
@@ -32,6 +33,12 @@ public final class MicroblockMod {
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
+        if (!MultipartProxy.microblocksEnabled()) {
+            MultipartProxy.logger()
+                    .info("Микроблоки этого мода отключены: enableMicroblocks=false в multipart.cfg. "
+                            + "Регистрируется только API ForgeMultipart.");
+            return;
+        }
         proxy.preInit(event.getModLog());
         DefaultContent.load();
         ConfigContent.parse(event.getModConfigurationDirectory());
@@ -39,12 +46,18 @@ public final class MicroblockMod {
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
+        if (!MultipartProxy.microblocksEnabled()) {
+            return;
+        }
         proxy.init();
         ConfigContent.load();
     }
 
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
+        if (!MultipartProxy.microblocksEnabled()) {
+            return;
+        }
         MicroMaterialRegistry.setupIDMap();
         proxy.postInit();
     }
@@ -55,16 +68,25 @@ public final class MicroblockMod {
      */
     @Mod.EventHandler
     public void loadComplete(FMLLoadCompleteEvent event) {
+        if (!MultipartProxy.microblocksEnabled()) {
+            return;
+        }
         MicroMaterialRegistry.calcMaxCuttingStrength();
     }
 
     @Mod.EventHandler
     public void beforeServerStart(FMLServerAboutToStartEvent event) {
+        if (!MultipartProxy.microblocksEnabled()) {
+            return;
+        }
         MicroMaterialRegistry.setupIDMap();
     }
 
     @Mod.EventHandler
     public void handleIMC(IMCEvent event) {
+        if (!MultipartProxy.microblocksEnabled()) {
+            return;
+        }
         ConfigContent.handleIMC(event.getMessages());
     }
 

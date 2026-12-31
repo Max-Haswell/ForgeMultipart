@@ -8,6 +8,7 @@ import codechicken.lib.inventory.InventoryUtils;
 import codechicken.microblock.CommonMicroClass;
 import codechicken.microblock.MicroblockClass;
 import codechicken.microblock.handler.MicroblockProxy;
+import codechicken.multipart.handler.MultipartProxy;
 import codechicken.nei.ItemStackMap;
 import codechicken.nei.api.API;
 import codechicken.nei.api.IConfigureNEI;
@@ -16,6 +17,9 @@ public class NEI_MicroblockConfig implements IConfigureNEI {
 
     @Override
     public void loadConfig() {
+        if (!MultipartProxy.microblocksEnabled()) {
+            return;
+        }
         MicroblockClass[] microClasses = CommonMicroClass.classes();
         for (int c = 0; c < microClasses.length; c++) {
             MicroblockClass mcrClass = microClasses[c];

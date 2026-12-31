@@ -23,8 +23,16 @@ public class MultipartProxy_serverImpl {
 
     public void preInit(File cfgdir, Logger logger) {
         MultipartProxy.logger = logger;
-        MultipartProxy.config = new ConfigFile(new File(cfgdir, "multipart.cfg"))
-                .setComment("Multipart API config file");
+        MultipartProxy.config = new ConfigFile(new File(cfgdir, "multipart.cfg")).setComment(
+                "Настройки ForgeMultipart (API многоблочных частей).\n"
+                        + "Файл создаётся и дополняется модом автоматически. Комментарии — на русском языке.");
+        MultipartProxy.microblocksEnabled = MultipartProxy.config.getTag("enableMicroblocks")
+                .setComment(
+                        "Включать микроблоки из этого мода: части (крышки, панели, плиты, уголки, столбы),\n"
+                                + "материалы, пилы, каменную палку, рецепты, обработчик событий и категорию в NEI.\n"
+                                + "false — остаётся только API ForgeMultipart для других модов. В мире, где уже\n"
+                                + "есть микроблоки из этого мода, они перестанут загружаться.")
+                .getBooleanValue(true);
 
         MultipartGenerator
                 .registerTrait("codechicken.multipart.TSlottedPart", "codechicken.multipart.scalatraits.TSlottedTile");

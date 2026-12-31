@@ -13,6 +13,7 @@ import net.minecraftforge.oredict.ShapedOreRecipe;
 import org.apache.logging.log4j.Logger;
 
 import codechicken.lib.config.ConfigFile;
+import codechicken.lib.config.ConfigTag;
 import codechicken.microblock.ItemMicroPart;
 import codechicken.microblock.ItemSaw;
 import cpw.mods.fml.common.registry.GameRegistry;
@@ -65,7 +66,9 @@ public final class MicroblockProxy {
     }
 
     public static Item createSaw(ConfigFile config, String name, int strength) {
-        Item saw = new ItemSaw(config.getTag(name).useBraces(), strength).setUnlocalizedName("microblock:" + name)
+        ConfigTag sawTag = config.getTag(name).useBraces().setComment(
+                "Пила: durability — прочность инструмента. 0 или меньше — пила не изнашивается.");
+        Item saw = new ItemSaw(sawTag, strength).setUnlocalizedName("microblock:" + name)
                 .setTextureName("microblock:" + name);
         GameRegistry.registerItem(saw, name);
         saws.add(saw);

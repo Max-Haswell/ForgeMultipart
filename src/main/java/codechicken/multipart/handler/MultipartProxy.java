@@ -15,6 +15,8 @@ public final class MultipartProxy {
     static BlockMultipart block;
     static ConfigFile config;
     static Logger logger;
+    /** False when {@code enableMicroblocks=false} in multipart.cfg: ForgeMicroblock registers no content. */
+    private static boolean microblocksEnabled = true;
 
     private MultipartProxy() {}
 
@@ -28,6 +30,11 @@ public final class MultipartProxy {
 
     public static Logger logger() {
         return logger;
+    }
+
+    /** Whether the microblocks of this mod are registered. See {@code enableMicroblocks} in multipart.cfg. */
+    public static boolean microblocksEnabled() {
+        return microblocksEnabled;
     }
 
     public static void onTileClassBuilt(Class<? extends TileEntity> type) {

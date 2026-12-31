@@ -36,7 +36,8 @@ public class MicroblockProxy_serverImpl {
         MinecraftForge.EVENT_BUS.register(MicroblockEventHandler.INSTANCE);
 
         MicroblockProxy.useSawIcons = MultipartProxy.config().getTag("useSawIcons")
-                .setComment("Set to true to use mc style icons for the saw instead of the 3D model")
+                .setComment("Показывать у пил плоские иконки в стиле ванили вместо 3D-модели:"
+                        + " true — иконки, false — 3D-модель.")
                 .getBooleanValue(false);
     }
 

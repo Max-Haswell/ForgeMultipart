@@ -12,7 +12,9 @@ public class ItemSaw extends Item implements Saw {
 
     public ItemSaw(ConfigTag sawTag, int harvestLevel) {
         this.harvestLevel = harvestLevel;
-        int maxDamage = sawTag.getTag("durability").getIntValue(1 << (harvestLevel + 8));
+        int maxDamage = sawTag.getTag("durability")
+                .setComment("Прочность пилы: сколько блоков можно распилить до поломки. 0 или меньше — без износа.")
+                .getIntValue(1 << (harvestLevel + 8));
         if (maxDamage > 0) {
             setMaxDamage(maxDamage);
         }
