@@ -16,7 +16,7 @@ public final class MultipartProxy {
     static ConfigFile config;
     static Logger logger;
     /** False when {@code enableMicroblocks=false} in multipart.cfg: ForgeMicroblock registers no content. */
-    private static boolean microblocksEnabled = true;
+    static boolean microblocksEnabled = true;
 
     private MultipartProxy() {}
 
