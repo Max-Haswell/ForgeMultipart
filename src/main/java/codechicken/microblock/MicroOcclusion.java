@@ -10,6 +10,7 @@ import codechicken.lib.vec.Cuboid6;
 import codechicken.multipart.BlockMultipart;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
+import codechicken.multipart.TileMultipartClient;
 
 /** Decides how microblocks and other {@link JMicroShrinkRender} parts trim each other's render bounds. */
 public final class MicroOcclusion {
@@ -223,10 +224,13 @@ public final class MicroOcclusion {
             if (!(lm.access.getBlock(pos.x, pos.y, pos.z) instanceof BlockMultipart)) {
                 continue;
             }
-            TileMultipart tile = BlockMultipart.getClientTile(lm.access, pos.x, pos.y, pos.z);
-            if (tile == null) {
+            TileMultipartClient client = BlockMultipart.getClientTile(lm.access, pos.x, pos.y, pos.z);
+            if (client == null) {
                 continue;
             }
+            // The mixin transformer turns TileMultipartClient into an interface at runtime, so retain the cast in
+            // bytecode even though the Java source model extends TileMultipart.
+            TileMultipart tile = TileMultipart.class.cast(client);
             for (TMultiPart next : tile.jPartList()) {
                 if (coversFace(next, material, side ^ 1, bounds)) {
                     mask |= 1 << side;
