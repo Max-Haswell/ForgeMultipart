@@ -19,6 +19,11 @@ For mod authors who depend on ForgeMultipart (FMP).
 
 Release `v8` reports `8.0.0` to FML (see [release versioning](migration/MAINTAINERS.md#release-versioning)).
 
+The `v8` tag was re-cut after the first release: `MicroOcclusion.neighbourMask` declared its tile local as
+`TileMultipart`, but the game replaces `TileMultipartClient` with an interface, so the class failed bytecode
+verification on a dedicated server. The explicit `TileMultipart.class.cast` that the rest of the code base uses is
+back, and `v7` was re-released with the same fix. `spotlessCheck` is clean again as well.
+
 # v7 - faces culled across block boundaries
 
 Microblock faces were culled only against parts in the same block, so a wall of translucent panels showed a dark line
