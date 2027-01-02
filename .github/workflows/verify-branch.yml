@@ -98,14 +98,14 @@ jobs:
       - name: Run Forge functional tests
         run: ./gradlew --build-cache --stacktrace runFunctionalTestServer
       - name: Collect the reports
-        if: always()
+        if: failure()
         run: |
           rm -rf ci-out
           mkdir -p ci-out
           cp -r run/server/junit-out ci-out/ 2>/dev/null || true
           tail -n 200 run/server/logs/latest.log > ci-out/server-log-tail.txt 2>/dev/null || true
       - name: Commit the reports
-        if: always()
+        if: failure()
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
