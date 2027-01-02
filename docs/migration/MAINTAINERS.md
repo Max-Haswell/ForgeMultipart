@@ -30,6 +30,11 @@ current mechanisms, not port history.
   `MicroMaterialRegistry.getIdMap()`. `ScalaReferenceTest` fails on any other reference in FMP's classes, and
   `runFunctionalTestServer` on any in the classes it generates. Forge supplies the library at compile time and runtime.
 - Verify that all three `@Mod` annotations in the dev and release artifacts carry the artifact's version.
+- The multipart block takes its texture name from CodeChickenLib's blank icon (`blank_16`), a texture generated in
+  memory with no file behind it. Tools that resolve an icon name to a file therefore find nothing unless the jar
+  ships one, so `assets/minecraft/textures/blocks/blank_16.png` (transparent 16x16) is part of the resources.
+  Keep it in step with the name; `BlankIconTextureTest` fails if it disappears, or if it stops being a transparent
+  16x16 image. In game it is inert: CodeChickenLib replaces the atlas entry with its own blank icon.
 - A client world has no save directory: `World.getSaveHandler()` returns a `SaveHandlerMP`, which is not a
   `SaveHandler`. Anything that reaches the world save must be gated on `world.isRemote` and must not cast the
   handler (`ISaveHandler.getWorldDirectory()` is enough). Upstream's `TickScheduler` did both and crashed the

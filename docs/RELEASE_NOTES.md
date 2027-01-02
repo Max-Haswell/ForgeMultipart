@@ -2,6 +2,7 @@
 
 For mod authors who depend on ForgeMultipart (FMP).
 
+- [v10](#v10---a-blank-icon-file-for-tools-that-read-block-icons): a blank icon file for tools that read block icons.
 - [v9](#v9---joining-a-server-no-longer-crashes-the-client): joining a server no longer crashes the client.
 - [v8](#v8---nei-recipe-page): a recipe page in NEI, open to other mods.
 - [v7](#v7---faces-culled-across-block-boundaries): no dark seam where translucent panels meet.
@@ -10,6 +11,19 @@ For mod authors who depend on ForgeMultipart (FMP).
 - [v2](#v2---first-release-of-this-fork): mod version `2.0.0`, the failure-path hardening pass.
 - [2.1.0](#210---scala-removed): the Scala-shaped API is gone.
 - [2.0.0](#200---the-java-port): the Java port, and what breaks when you rebuild an older integration.
+
+# v10 - a blank icon file for tools that read block icons
+
+`BlockMultipart` names its texture after CodeChickenLib's blank icon, which is a texture generated in memory as
+`blank_16` and has no file behind it. Tools that resolve a block's icon name to a resource therefore found nothing
+for ForgeMultipart: GTNH-Web-Map logged `Resource assets/minecraft/textures/blocks/blank_16.png for mod
+ForgeMultipart not found` on every start.
+
+The jar now ships that file, a fully transparent 16x16 PNG. Nothing changes in game, because CodeChickenLib
+replaces the atlas entry with its own blank icon; the file exists for the tools. A missing or non-transparent file
+fails `BlankIconTextureTest`.
+
+Release `v10` reports `10.0.0` to FML (see [release versioning](migration/MAINTAINERS.md#release-versioning)).
 
 # v9 - joining a server no longer crashes the client
 
