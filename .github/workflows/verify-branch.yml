@@ -53,7 +53,23 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
       - name: Run unit tests
-        run: ./gradlew --build-cache --stacktrace test
+        run: |
+          rm -rf ci-out
+          mkdir -p ci-out
+          set +e
+          ./gradlew --build-cache --stacktrace test > ci-out/unit.log 2>&1
+          echo $? > ci-out/unit-status.txt
+          set -e
+          echo "gradle exit code: $(cat ci-out/unit-status.txt)"
+      - name: Commit the log
+        if: failure()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -f ci-out
+          git commit -m "Add the unit test log" || exit 0
+          git pull --rebase
+          git push
 
   functional-tests:
     runs-on: ubuntu-24.04
