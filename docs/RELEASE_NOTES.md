@@ -23,6 +23,10 @@ The jar now ships that file, a fully transparent 16x16 PNG. Nothing changes in g
 replaces the atlas entry with its own blank icon; the file exists for the tools. A missing or non-transparent file
 fails `BlankIconTextureTest`.
 
+The published files carry a new base name: `Forge.Multipart-v10.jar`, `-v10-dev.jar` and `-v10-sources.jar`.
+It is set explicitly as the archive base name in `build.gradle` instead of following the checkout
+directory name, and `tools/release_notes.py` prints the same names.
+
 Release `v10` reports `10.0.0` to FML (see [release versioning](migration/MAINTAINERS.md#release-versioning)).
 
 # v9 - joining a server no longer crashes the client
