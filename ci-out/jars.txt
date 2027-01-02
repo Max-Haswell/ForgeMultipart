@@ -1,4 +1,0 @@
-total 1068
--rw-r--r-- 1 runner runner 416194 Jan  2 14:35 Forge.Multipart-v10-arena-961b9125-forgemultipart.1+10db4af6bc-dirty-dev.jar
--rw-r--r-- 1 runner runner 253903 Jan  2 14:35 Forge.Multipart-v10-arena-961b9125-forgemultipart.1+10db4af6bc-dirty-sources.jar
--rw-r--r-- 1 runner runner 419434 Jan  2 14:35 Forge.Multipart-v10-arena-961b9125-forgemultipart.1+10db4af6bc-dirty.jar
