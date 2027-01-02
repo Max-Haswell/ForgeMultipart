@@ -18,7 +18,6 @@ import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.ChunkPosition;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.storage.SaveHandler;
 import net.minecraftforge.common.DimensionManager;
 
 import org.apache.logging.log4j.Logger;
@@ -179,11 +178,19 @@ public final class TickScheduler {
             schedTime += 1;
         }
 
+        /**
+         * Whether the scheduler keeps its clock in the world save. Only a server world has one: a client world is
+         * backed by a {@code SaveHandlerMP}, which has no directory and no file to write.
+         */
+        boolean persists() {
+            return !world.isRemote;
+        }
+
         File saveDir() {
             // Calling DimensionManager.getCurrentSaveRootDirectory too early breaks game saves, we have a world
             // reference, use it
             if (world.provider.dimensionId == 0) {
-                return ((SaveHandler) world.getSaveHandler()).getWorldDirectory();
+                return world.getSaveHandler().getWorldDirectory();
             }
 
             return new File(DimensionManager.getCurrentSaveRootDirectory(), world.provider.getSaveFolder());
@@ -195,6 +202,12 @@ public final class TickScheduler {
 
         @Override
         public void load() {
+            if (!persists()) {
+                // The scheduled ticks of a client world are the server's, and it has no file of its own to read.
+                loadTag(new NBTTagCompound());
+                return;
+            }
+
             File file = saveFile();
             try (FileInputStream in = new FileInputStream(file)) {
                 loadTag(CompressedStreamTools.readCompressed(in));
@@ -225,6 +238,10 @@ public final class TickScheduler {
 
         @Override
         public void save() {
+            if (!persists()) {
+                return;
+            }
+
             try {
                 File file = saveFile();
                 File parent = file.getParentFile();
