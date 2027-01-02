@@ -33,6 +33,7 @@ import sys
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "Max-Haswell/ForgeMultipart")
 MC_VERSION = "1.7.10"
+ARTIFACT = "Forge.Multipart"  # the archive base name build.gradle sets
 FORGE_VERSION = "10.13.4.1614"
 # The version FML compares dependency ranges against; it deliberately differs from the release name.
 MOD_VERSION = "2.0.0"
@@ -115,7 +116,7 @@ def mod_version(tag: str) -> str:
 
 
 def install_section(tag: str) -> str:
-    jar = f"ForgeMultipart-{tag}.jar"
+    jar = f"{ARTIFACT}-{tag}.jar"
     mod = mod_version(tag)
     if tag in LEGACY_MOD_VERSIONS:
         version_line = (

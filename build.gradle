@@ -11,10 +11,12 @@ def releaseTag = version.toString()
 def modVersion = releaseTag ==~ /v\d+/ ? releaseTag.substring(1) + '.0.0' : releaseTag
 version = modVersion
 ext.modVersion = modVersion
-// Keep the tag in the file names: ForgeMultipart-v4.jar, -v4-dev.jar, -v4-sources.jar. AbstractArchiveTask rather than
-// Jar, so the reobfuscated and sources artifacts are covered whatever their task type is.
+// Keep the tag in the file names: Forge.Multipart-v4.jar, -v4-dev.jar, -v4-sources.jar. The base name is set here
+// rather than left to the project name, which Gradle folds into the checkout directory name. AbstractArchiveTask
+// rather than Jar, so the reobfuscated and sources artifacts are covered whatever their task type is.
 tasks.withType(org.gradle.api.tasks.bundling.AbstractArchiveTask).configureEach { task ->
     if (task.name != 'functionalTestJar') {
+        task.archiveBaseName.set('Forge.Multipart')
         task.archiveVersion.set(releaseTag)
     }
 }

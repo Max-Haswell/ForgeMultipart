@@ -125,7 +125,8 @@ tag in semver form, and `build.gradle` derives both from it:
 
 | Where | Value on tag `v4` | Source |
 | --- | --- | --- |
-| Git tag, GitHub release, jar file names | `v4` | the tag: `com.palantir.git-version` puts it into the Gradle version, and the build keeps it as the archive version - `ForgeMultipart-v4.jar`, `-v4-dev.jar`, `-v4-sources.jar` |
+| Git tag, GitHub release, jar file names | `v4` | the tag: `com.palantir.git-version` puts it into the Gradle version, and the build keeps it as the archive version over the `Forge.Multipart` archive base name -
+`Forge.Multipart-v4.jar`, `-v4-dev.jar`, `-v4-sources.jar` |
 | Version FML sees (`@Mod(version = ...)` and `mcmod.info`) | `4.0.0` | `releaseTag.substring(1) + ".0.0"` in `build.gradle`, which feeds the generated `codechicken.multipart.Tags` and `${modVersion}` in `mcmod.info` |
 
 The tag itself cannot be that second number: dependent mods and [the API docs](../API.md) declare
@@ -137,8 +138,8 @@ A release is one command pair, then the workflow does the rest:
 
 ```powershell
 .\gradlew.bat clean spotlessApply checkstyleTest build
-# build/libs/ForgeMultipart-<tag>.jar must exist; check the version inside it before tagging:
-#   unzip -p build/libs/ForgeMultipart-v5.jar mcmod.info   ->   "version": "5.0.0"
+# build/libs/Forge.Multipart-<tag>.jar must exist; check the version inside it before tagging:
+#   unzip -p build/libs/Forge.Multipart-v5.jar mcmod.info   ->   "version": "5.0.0"
 git tag v5
 git push origin v5
 ```
