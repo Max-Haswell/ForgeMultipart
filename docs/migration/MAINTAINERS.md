@@ -30,6 +30,11 @@ current mechanisms, not port history.
   `MicroMaterialRegistry.getIdMap()`. `ScalaReferenceTest` fails on any other reference in FMP's classes, and
   `runFunctionalTestServer` on any in the classes it generates. Forge supplies the library at compile time and runtime.
 - Verify that all three `@Mod` annotations in the dev and release artifacts carry the artifact's version.
+- A client world has no save directory: `World.getSaveHandler()` returns a `SaveHandlerMP`, which is not a
+  `SaveHandler`. Anything that reaches the world save must be gated on `world.isRemote` and must not cast the
+  handler (`ISaveHandler.getWorldDirectory()` is enough). Upstream's `TickScheduler` did both and crashed the
+  client on join; `TickSchedulerClientWorldTest` guards the scheduler, and `runFunctionalTestServer` cannot,
+  because a dedicated server never has a client world.
 - GTNHLib is compile-only here. Its fastutil compile classpath does not grant a runtime dependency. Declare that
   dependency explicitly before using fastutil in ordinary code; require profiling evidence for such a change.
 

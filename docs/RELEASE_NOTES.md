@@ -2,6 +2,7 @@
 
 For mod authors who depend on ForgeMultipart (FMP).
 
+- [v9](#v9---joining-a-server-no-longer-crashes-the-client): joining a server no longer crashes the client.
 - [v8](#v8---nei-recipe-page): a recipe page in NEI, open to other mods.
 - [v7](#v7---faces-culled-across-block-boundaries): no dark seam where translucent panels meet.
 - [v6](#v6---microblocks-can-be-switched-off): microblocks can be switched off, the config speaks Russian.
@@ -9,6 +10,21 @@ For mod authors who depend on ForgeMultipart (FMP).
 - [v2](#v2---first-release-of-this-fork): mod version `2.0.0`, the failure-path hardening pass.
 - [2.1.0](#210---scala-removed): the Scala-shaped API is gone.
 - [2.0.0](#200---the-java-port): the Java port, and what breaks when you rebuild an older integration.
+
+# v9 - joining a server no longer crashes the client
+
+The client crashed while joining a server, before the world appeared. `TickScheduler.WorldTickScheduler` loaded
+its saved clock from the world save on every world, and a client world's save handler is a `SaveHandlerMP`: it is
+not a `SaveHandler`, so the cast threw `ClassCastException` inside `WorldEvent.Load`.
+
+A client world now keeps no scheduled ticks of its own: the clock starts from the world time, as in a world that
+never saved, and nothing is written. The `SaveHandler` cast is gone in favour of `ISaveHandler.getWorldDirectory()`.
+Server worlds persist exactly as before.
+
+The crash came from upstream code inherited unchanged by the port: the same cast still breaks 1.12.2 FMP on world
+save. Every release of this fork up to `v8` crashed when a client joined a server.
+
+Release `v9` reports `9.0.0` to FML (see [release versioning](migration/MAINTAINERS.md#release-versioning)).
 
 # v8 - NEI recipe page
 
